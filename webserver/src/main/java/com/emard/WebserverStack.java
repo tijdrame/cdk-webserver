@@ -1,6 +1,9 @@
 package com.emard;
 
+import software.amazon.awscdk.Fn;
 import software.amazon.awscdk.services.ec2.*;
+import software.amazon.awscdk.services.iam.IRole;
+import software.amazon.awscdk.services.iam.Role;
 import software.amazon.awscdk.services.ssm.StringParameter;
 import software.constructs.Construct;
 import software.amazon.awscdk.Stack;
@@ -20,6 +23,10 @@ public class WebserverStack extends Stack {
         super(scope, id, props);
         //recuperer les parametres depuis SSM
         final String vpcId = StringParameter.valueFromLookup(this,"/vpc/demoVPCID");
+        //Import the iam role demoIAMRoleforEC21926
+        IRole importedRole = Role
+                .fromRoleArn(this, "IAMRoleImport", Fn.importValue("demoIAMRoleforEC21926"));
+
         IVpc vpc = Vpc.fromLookup(this, "ImportedVpc", VpcLookupOptions.builder()
                         .vpcId(vpcId)
                 .build());
@@ -37,12 +44,14 @@ public class WebserverStack extends Stack {
                 .vpcSubnets(SubnetSelection.builder()
                         .subnetType(SubnetType.PUBLIC)
                         .build())
+                .role(importedRole)
                 .securityGroup(demoSG)
                 .instanceType(InstanceType.of(InstanceClass.T2, InstanceSize.MICRO))
-                .machineImage(MachineImage.latestAmazonLinux(
+                .machineImage(MachineImage.latestAmazonLinux2())
+                /*.machineImage(MachineImage.latestAmazonLinux(
                         AmazonLinuxImageProps.builder()
                                 .generation(AmazonLinuxGeneration.AMAZON_LINUX_2)
-                                .build()))
+                                .build()))*/
                 //.keyName("demo_udemy")
                 .keyPair(KeyPair.fromKeyPairName(this, "KeyPair", "demo_udemy"))
                 .build();
